@@ -138,6 +138,34 @@ Use `repartition()` only when full redistribution is required.
 Use `coalesce()` when reducing partitions without reshuffling data.
 
 ---
+# Benchmark 4 — Partition Strategy Experiment
+
+### Objective
+
+Evaluate how partition strategy affects Spark aggregation performance.
+
+### Experiments
+
+1. Default aggregation
+2. Repartition before aggregation
+3. Coalesce before write
+4. Artificial skew simulation
+
+### Results
+
+| Experiment | Execution Time |
+|-----------|---------------|
+| Default aggregation | 0.63s |
+| Repartition before aggregation | 2.52s |
+| Coalesce before write | 6.78s (includes write) |
+| Artificial skew aggregation | ~3.7 seconds |
+
+### Conclusion
+
+Spark’s optimizer already generates efficient aggregation pipelines.  
+Manual repartitioning should be used carefully, as it can introduce unnecessary shuffle stages and degrade performance.
+Skewed keys can cause uneven partition workloads during shuffle joins.  
+In large datasets this often leads to jobs stalling near completion due to a single overloaded task.
 
 # Key Takeaways
 
@@ -145,6 +173,10 @@ Use `coalesce()` when reducing partitions without reshuffling data.
 2. Python UDF introduces significant performance overhead due to JVM ↔ Python boundary crossing.
 3. Shuffle operations are expensive; avoid unnecessary repartitioning.
 4. Physical plan inspection (`explain("formatted")`) is essential for understanding performance behavior.
+5. Spark's default aggregation plan already performs partial aggregation before shuffle.
+6. Manual repartitioning before aggregation introduced an extra shuffle stage and significantly increased runtime.
+7. Coalesce avoids shuffle and is efficient when reducing partitions before writing output files.
+8. Artificial skew simulation demonstrated how uneven key distribution can affect aggregation workloads.
 
 ---
 
